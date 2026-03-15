@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobil Poyga</title>
+    <style>
+        body { 
+            margin: 0; 
+            padding: 0; 
+            overflow: hidden; 
+            background: #222; 
+            font-family: Arial, sans-serif; 
+            text-align: center;
+            touch-action: manipulation; /* Zoomni oldini oladi */
+        }
+        canvas { 
+            background: #444; 
+            display: block; 
+            margin: 0 auto;
+            border-bottom: 2px solid #555;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+        }
+        .btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            border-radius: 50%;
+            color: white;
+            font-size: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        .btn:active { background: rgba(255, 255, 255, 0.5); }
+    </style>
+</head>
+<body>
+
+    <h2 style="color: white; margin: 10px 0;">Ball: <span id="scoreVal">0</span></h2>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="controls">
+        <div class="btn" id="leftBtn">◀</div>
+        <div class="btn" id="rightBtn">▶</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("scoreVal");
+
+        // Ekran o'lchamiga moslash
+        canvas.width = window.innerWidth > 400 ? 400 : window.innerWidth;
+        canvas.height = window.innerHeight * 0.6;
+
+        let carWidth = 40;
+        let carHeight = 70;
+        let carX = canvas.width / 2 - carWidth / 2;
+        let score = 0;
+        let obstacles = [];
+        let gameActive = true;
+
+        // Mobil boshqaruv
+        let moveLeft = false;
+        let moveRight = false;
+
+        document.getElementById("leftBtn").ontouchstart = () => moveLeft = true;
+        document.getElementById("leftBtn").ontouchend = () => moveLeft = false;
+        document.getElementById("rightBtn").ontouchstart = () => moveRight = true;
+        document.getElementById("rightBtn").ontouchend = () => moveRight = false;
+
+        function update() {
+            if (!gameActive) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Harakat
+            if (moveLeft && carX > 0) carX -= 5;
+            if (moveRight && carX < canvas.width - carWidth) carX += 5;
+
+            // Moshina (ko'k)
+            ctx.fillStyle = "#00ccff";
+            ctx.fillRect(carX, canvas.height - 80, carWidth, carHeight);
+
+            // To'siqlar yaratish
+            if (Math.random() < 0.02) {
+                obstacles.push({ x: Math.random() * (canvas.width - carWidth), y: -70 });
+            }
+
+            // To'siqlarni chizish va harakatlantirish
+            ctx.fillStyle = "#ff4444";
+            for (let i = 0; i < obstacles.length; i++) {
+                obstacles[i].y += 4;
+                ctx.fillRect(obstacles[i].x, obstacles[i].y, carWidth, carHeight);
+
+                // To'qnashuv
+                if (obstacles[i].y + carHeight > canvas.height - 80 &&
+                    obstacles[i].y < canvas.height - 10 &&
+                    obstacles[i].x < carX + carWidth &&
+                    obstacles[i].x + carWidth > carX) {
+                    gameActive = false;
+                    alert("O'yin tugadi! Ballingiz: " + score);
+                    location.reload();
+                }
+
+                // Ball yig'ish
+                if (obstacles[i].y > canvas.height) {
+                    obstacles.splice(i, 1);
+                    score++;
+                    scoreElement.innerText = score;
+                }
+            }
+
+            requestAnimationFrame(update);
+        }
+
+        update();
+    </script>
+</body>
+</html>
